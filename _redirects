@@ -1,0 +1,11 @@
+
+# Redirection vers les URL propres
+/              /accueil       301
+/index.html    /accueil       301
+/divers.html   /divers         301
+/galerie.html  /galerie        301
+
+# Affichage des pages sans extension
+/accueil       /index.html     200
+/divers        /divers.html    200
+/galerie       /galerie.html   200
