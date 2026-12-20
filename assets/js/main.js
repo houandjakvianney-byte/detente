@@ -1,214 +1,97 @@
-
 (() => {
     'use strict';
 
-    // ==========================================
-    // 1. PRELOADER
-    // ==========================================
-
+    // PRELOADER
     const preloader = document.getElementById('preloader');
-
     window.addEventListener('load', () => {
-        setTimeout(() => {
-            preloader?.classList.add('is-hidden');
-        }, 950);
-    });
+        window.setTimeout(() => preloader?.classList.add('is-hidden'), 950);
+    }, { once: true });
 
-    // ==========================================
-    // 2. MENU MOBILE
-    // ==========================================
-
+    // MENU MOBILE
     const toggle = document.getElementById('menuToggle');
     const nav = document.getElementById('mainNav');
-
     const closeMenu = () => {
         nav?.classList.remove('is-open');
         toggle?.setAttribute('aria-expanded', 'false');
         document.body.classList.remove('menu-open');
     };
-
     toggle?.addEventListener('click', () => {
-        const isOpen = toggle.getAttribute('aria-expanded') === 'true';
-
-        toggle.setAttribute('aria-expanded', String(!isOpen));
-        nav?.classList.toggle('is-open', !isOpen);
-        document.body.classList.toggle('menu-open', !isOpen);
+        const open = toggle.getAttribute('aria-expanded') === 'true';
+        toggle.setAttribute('aria-expanded', String(!open));
+        nav?.classList.toggle('is-open', !open);
+        document.body.classList.toggle('menu-open', !open);
     });
-
-    nav?.querySelectorAll('a').forEach(link => {
-        link.addEventListener('click', closeMenu);
-    });
-
+    nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
     document.addEventListener('keydown', event => {
         if (event.key === 'Escape') closeMenu();
     });
 
-    // ==========================================
-    // 3. COMPTE À REBOURS
-    // Événement : 22 décembre 2026 à 08h30
-    // Heure du Togo : UTC+0
-    // ==========================================
-
+    // COMPTE À REBOURS : 22/12/2026 à 08h30, heure du Togo (UTC+0)
     const countdown = document.getElementById('countdown');
-
-    const target = new Date(
-        '2026-12-22T08:30:00+00:00'
-    ).getTime();
-
+    const target = new Date('2026-12-22T08:30:00+00:00').getTime();
     const tick = () => {
         if (!countdown) return;
-
-        const now = Date.now();
-        let diff = Math.max(0, target - now);
-
-        const days = Math.floor(diff / 86400000);
-        diff %= 86400000;
-
-        const hours = Math.floor(diff / 3600000);
-        diff %= 3600000;
-
+        let diff = Math.max(0, target - Date.now());
+        const days = Math.floor(diff / 86400000); diff %= 86400000;
+        const hours = Math.floor(diff / 3600000); diff %= 3600000;
         const mins = Math.floor(diff / 60000);
-
-        if (now >= target) {
-            countdown.innerHTML = `
-                <b>00</b><small>J</small>
-                <b>00</b><small>H</small>
-                <b>00</b><small>MIN</small>
-            `;
+        if (Date.now() >= target) {
+            countdown.innerHTML = '<b>00</b><small>J</small><b>00</b><small>H</small><b>00</b><small>MIN</small>';
             return;
         }
-
-        countdown.innerHTML = `
-            <b>${String(days).padStart(2, '0')}</b><small>J</small>
-            <b>${String(hours).padStart(2, '0')}</b><small>H</small>
-            <b>${String(mins).padStart(2, '0')}</b><small>MIN</small>
-        `;
+        countdown.innerHTML = `<b>${String(days).padStart(2,'0')}</b><small>J</small><b>${String(hours).padStart(2,'0')}</b><small>H</small><b>${String(mins).padStart(2,'0')}</b><small>MIN</small>`;
     };
-
     tick();
-    setInterval(tick, 60000);
+    if (countdown) window.setInterval(tick, 60000);
 
-    // ==========================================
-    // 4. CARROUSEL LAKE VIEW
-    // ==========================================
-
+    // CARROUSEL
     const slides = [...document.querySelectorAll('.slide')];
     const dots = [...document.querySelectorAll('#carouselDots button')];
     const counter = document.getElementById('slideCounter');
     const carousel = document.getElementById('lakeCarousel');
-
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     let current = 0;
     let timer = null;
-
-    const reducedMotion = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-    );
-
-    function show(index) {
+    const show = index => {
         if (!slides.length) return;
-
         current = (index + slides.length) % slides.length;
-
-        slides.forEach((slide, i) => {
-            slide.classList.toggle('active', i === current);
-        });
-
+        slides.forEach((slide, i) => slide.classList.toggle('active', i === current));
         dots.forEach((dot, i) => {
             dot.classList.toggle('active', i === current);
             dot.setAttribute('aria-current', i === current ? 'true' : 'false');
         });
-
-        if (counter) {
-            counter.textContent =
-                `${String(current + 1).padStart(2, '0')} / ${String(slides.length).padStart(2, '0')}`;
-        }
-    }
-
-    function stopCarousel() {
-        if (timer) {
-            clearInterval(timer);
-            timer = null;
-        }
-    }
-
-    function restartCarousel() {
-        stopCarousel();
-
+        if (counter) counter.textContent = `${String(current + 1).padStart(2,'0')} / ${String(slides.length).padStart(2,'0')}`;
+    };
+    const stop = () => { if (timer) window.clearInterval(timer); timer = null; };
+    const restart = () => {
+        stop();
         if (slides.length < 2 || reducedMotion.matches) return;
+        timer = window.setInterval(() => show(current + 1), 5500);
+    };
+    document.getElementById('prevSlide')?.addEventListener('click', () => { show(current - 1); restart(); });
+    document.getElementById('nextSlide')?.addEventListener('click', () => { show(current + 1); restart(); });
+    dots.forEach((dot, i) => dot.addEventListener('click', () => { show(i); restart(); }));
+    carousel?.addEventListener('mouseenter', stop);
+    carousel?.addEventListener('mouseleave', restart);
+    carousel?.addEventListener('focusin', stop);
+    carousel?.addEventListener('focusout', restart);
+    carousel?.addEventListener('touchstart', stop, { passive: true });
+    carousel?.addEventListener('touchend', restart, { passive: true });
+    if (reducedMotion.addEventListener) reducedMotion.addEventListener('change', restart);
+    else reducedMotion.addListener?.(restart);
+    if (slides.length) { show(0); restart(); }
 
-        timer = setInterval(() => {
-            show(current + 1);
-        }, 5500);
-    }
-
-    document.getElementById('prevSlide')?.addEventListener('click', () => {
-        show(current - 1);
-        restartCarousel();
-    });
-
-    document.getElementById('nextSlide')?.addEventListener('click', () => {
-        show(current + 1);
-        restartCarousel();
-    });
-
-    dots.forEach((dot, i) => {
-        dot.addEventListener('click', () => {
-            show(i);
-            restartCarousel();
-        });
-    });
-
-    carousel?.addEventListener('mouseenter', stopCarousel);
-    carousel?.addEventListener('mouseleave', restartCarousel);
-
-    carousel?.addEventListener('focusin', stopCarousel);
-    carousel?.addEventListener('focusout', restartCarousel);
-
-    carousel?.addEventListener('touchstart', stopCarousel, {
-        passive: true
-    });
-
-    carousel?.addEventListener('touchend', restartCarousel, {
-        passive: true
-    });
-
-    reducedMotion.addEventListener?.('change', restartCarousel);
-
-    if (slides.length) {
-        show(0);
-        restartCarousel();
-    }
-
-    // ==========================================
-    // 5. ANIMATIONS AU DÉFILEMENT
-    // ==========================================
-
-    const animatedElements = document.querySelectorAll(
-        '.section-pad, .visual-heading, .carousel, .mega-content'
-    );
-
-    if (
-        'IntersectionObserver' in window &&
-        !reducedMotion.matches
-    ) {
-        const observer = new IntersectionObserver(entries => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('in-view');
-                    observer.unobserve(entry.target);
-                }
-            });
-        }, {
-            threshold: 0.12
-        });
-
-        animatedElements.forEach(element => {
-            observer.observe(element);
-        });
+    // ANIMATIONS AU DÉFILEMENT
+    const animated = document.querySelectorAll('.section-pad, .visual-heading, .carousel, .mega-content');
+    if ('IntersectionObserver' in window && !reducedMotion.matches) {
+        const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('in-view');
+                observer.unobserve(entry.target);
+            }
+        }), { threshold: .12 });
+        animated.forEach(element => observer.observe(element));
     } else {
-        animatedElements.forEach(element => {
-            element.classList.add('in-view');
-        });
+        animated.forEach(element => element.classList.add('in-view'));
     }
-
 })();
